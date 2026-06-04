@@ -1,22 +1,25 @@
 {
-  "name": "homebridge-plugin-name",
-  "displayName": "Plugin Name",
+  "name": "homebridge-ultimate-cmd-accessory",
+  "displayName": "Homebridge Ultimate CMD Accessory",
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "A short description about what your plugin does.",
-  "author": "Your Name",
+  "description": "A plugin for integrating CLI commands with Homebridge.",
+  "author": "Axiver",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/USERNAME/GITHUB_PROJECT_NAME#readme",
+  "homepage": "https://github.com/Axiver/homebridge-ultimate-cmd-accessory#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/USERNAME/GITHUB_PROJECT_NAME.git"
+    "url": "https://github.com/Axiver/homebridge-ultimate-cmd-accessory.git"
   },
   "bugs": {
-    "url": "https://github.com/USERNAME/GITHUB_PROJECT_NAME/issues"
+    "url": "https://github.com/Axiver/homebridge-ultimate-cmd-accessory/issues"
   },
   "keywords": [
-    "homebridge-plugin"
+    "homebridge-plugin",
+    "homebridge-accessory",
+    "homebridge-cli",
+    "homekit-cli"
   ],
   "main": "dist/index.js",
   "engines": {
