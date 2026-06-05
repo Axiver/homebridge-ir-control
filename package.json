@@ -33,6 +33,7 @@
     "watch": "npm run build && npm link && nodemon"
   },
   "dependencies": {
+    "exec-sh": "^0.4.0",
     "homebridge-lib": "^8.0.1"
   },
   "devDependencies": {
