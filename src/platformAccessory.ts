@@ -14,9 +14,10 @@ export class ExamplePlatformAccessory {
    * These are just used to create a working example
    * You should implement your own code to track the state of your accessory
    */
-  private exampleStates = {
-    On: false,
-    Brightness: 100,
+  private states = {
+    on: false,
+    coolingThresholdTemperature: 22, // In Celcius
+    heaterCoolerState: 0, // 0 = INACTIVE, 1 = IDLE, 2 = HEATING, 3 = COOLING
   };
 
   constructor(
@@ -46,107 +47,92 @@ export class ExamplePlatformAccessory {
     // in this example we are using the name we stored in the `accessory.context` in the `discoverDevices` method.
     this.service.setCharacteristic(this.platform.Characteristic.Name, accessory.context.device.exampleDisplayName);
 
-    // each service must implement at-minimum the "required characteristics" for the given service type
-    // see https://developers.homebridge.io/#/service/HeaterCooler
+    // -- Bind Characteristics -- //
+    // Active Characteristic
+    this.service.getCharacteristic(this.platform.Characteristic.Active).onSet(this.setActive.bind(this)).onGet(this.getActive.bind(this));
 
-    // register handlers for the On/Off Characteristic
+    // Cooling Threshold Temperature Characteristic
     this.service
-      .getCharacteristic(this.platform.Characteristic.On)
-      .onSet(this.setOn.bind(this)) // SET - bind to the `setOn` method below
-      .onGet(this.getOn.bind(this)); // GET - bind to the `getOn` method below
+      .getCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature)
+      .onSet(this.setCoolingThresholdTemperature.bind(this))
+      .onGet(this.getCoolingThresholdTemperature.bind(this));
 
-    // register handlers for the Brightness Characteristic
-    this.service.getCharacteristic(this.platform.Characteristic.Brightness).onSet(this.setBrightness.bind(this)); // SET - bind to the `setBrightness` method below
+    this.service.getCharacteristic(this.platform.Characteristic.CurrentTemperature).onGet(this.getCoolingThresholdTemperature.bind(this));
 
-    /**
-     * Creating multiple services of the same type.
-     *
-     * To avoid "Cannot add a Service with the same UUID another Service without also defining a unique 'subtype' property." error,
-     * when creating multiple services of the same type, you need to use the following syntax to specify a name and subtype id:
-     * this.accessory.getService('NAME') || this.accessory.addService(this.platform.Service.HeaterCooler, 'NAME', 'USER_DEFINED_SUBTYPE_ID');
-     *
-     * The USER_DEFINED_SUBTYPE must be unique to the platform accessory (if you platform exposes multiple accessories, each accessory
-     * can use the same subtype id.)
-     */
+    // Heater cooler state Characteristic
+    this.service
+      .getCharacteristic(this.platform.Characteristic.TargetHeaterCoolerState)
+      .onSet(this.setTargetHeaterCoolerState.bind(this))
+      .onGet(this.getTargetHeaterCoolerState.bind(this));
 
-    // Example: add two "motion sensor" services to the accessory
-    const motionSensorOneService =
-      this.accessory.getService('Motion Sensor One Name') ||
-      this.accessory.addService(this.platform.Service.MotionSensor, 'Motion Sensor One Name', 'YourUniqueIdentifier-1');
-
-    const motionSensorTwoService =
-      this.accessory.getService('Motion Sensor Two Name') ||
-      this.accessory.addService(this.platform.Service.MotionSensor, 'Motion Sensor Two Name', 'YourUniqueIdentifier-2');
-
-    /**
-     * Updating characteristics values asynchronously.
-     *
-     * Example showing how to update the state of a Characteristic asynchronously instead
-     * of using the `on('get')` handlers.
-     * Here we change update the motion sensor trigger states on and off every 10 seconds
-     * the `updateCharacteristic` method.
-     *
-     */
-    let motionDetected = false;
-    setInterval(() => {
-      // EXAMPLE - inverse the trigger
-      motionDetected = !motionDetected;
-
-      // push the new value to HomeKit
-      motionSensorOneService.updateCharacteristic(this.platform.Characteristic.MotionDetected, motionDetected);
-      motionSensorTwoService.updateCharacteristic(this.platform.Characteristic.MotionDetected, !motionDetected);
-
-      this.platform.log.debug('Triggering motionSensorOneService:', motionDetected);
-      this.platform.log.debug('Triggering motionSensorTwoService:', !motionDetected);
-    }, 10000);
+    this.service.getCharacteristic(this.platform.Characteristic.CurrentHeaterCoolerState).onGet(this.getTargetHeaterCoolerState.bind(this));
   }
 
   /**
-   * Handle "SET" requests from HomeKit
-   * These are sent when the user changes the state of an accessory, for example, turning on a Light bulb.
+   * Sets the "Active" state of the accessory
+   * Called when the user changes the state of the accessory in Homekit
    */
-  async setOn(value: CharacteristicValue) {
+  async setActive(value: CharacteristicValue) {
     // implement your own code to turn your device on/off
-    this.exampleStates.On = value as boolean;
+    this.states.on = value as boolean;
 
-    this.platform.log.debug('Set Characteristic On ->', value);
+    this.platform.log.debug('Set Characteristic Active ->', value);
   }
 
   /**
    * Handle the "GET" requests from HomeKit
-   * These are sent when HomeKit wants to know the current state of the accessory, for example, checking if a Light bulb is on.
-   *
-   * GET requests should return as fast as possible. A long delay here will result in
-   * HomeKit being unresponsive and a bad user experience in general.
-   *
-   * If your device takes time to respond you should update the status of your device
-   * asynchronously instead using the `updateCharacteristic` method instead.
-   * In this case, you may decide not to implement `onGet` handlers, which may speed up
-   * the responsiveness of your device in the Home app.
-
-   * @example
-   * this.service.updateCharacteristic(this.platform.Characteristic.On, true)
+   * These are sent when HomeKit wants to know the current state of the accessory
    */
-  async getOn(): Promise<CharacteristicValue> {
+  async getActive(): Promise<CharacteristicValue> {
     // implement your own code to check if the device is on
-    const isOn = this.exampleStates.On;
+    const isOn = this.states.on;
 
-    this.platform.log.debug('Get Characteristic On ->', isOn);
-
-    // if you need to return an error to show the device as "Not Responding" in the Home app:
-    // throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    this.platform.log.debug('Get Characteristic Active ->', isOn);
 
     return isOn;
   }
 
   /**
-   * Handle "SET" requests from HomeKit
-   * These are sent when the user changes the state of an accessory, for example, changing the Brightness
+   * Get / Set the cooling threshold temperature
    */
-  async setBrightness(value: CharacteristicValue) {
-    // implement your own code to set the brightness
-    this.exampleStates.Brightness = value as number;
+  async setCoolingThresholdTemperature(value: CharacteristicValue) {
+    // Update the cooling threshold temperature of the AC unit
+    // Execute some command
 
-    this.platform.log.debug('Set Characteristic Brightness -> ', value);
+    // Update the current state of the accessory
+    this.states.coolingThresholdTemperature = value as number;
+
+    this.platform.log.debug('Set Characteristic CoolingThresholdTemperature -> ', value);
+  }
+
+  async getCoolingThresholdTemperature(): Promise<CharacteristicValue> {
+    // implement your own code to check the cooling threshold temperature of the AC unit
+    const coolingThresholdTemperature = this.states.coolingThresholdTemperature;
+
+    this.platform.log.debug('Get Characteristic CoolingThresholdTemperature ->', coolingThresholdTemperature);
+
+    return coolingThresholdTemperature;
+  }
+
+  /**
+   * Get / Set the target heater cooler state
+   */
+  async setTargetHeaterCoolerState(value: CharacteristicValue) {
+    // Update the target heater cooler state of the AC unit
+    // Execute some command
+
+    // Update the current state of the accessory
+    this.states.heaterCoolerState = value as number;
+
+    this.platform.log.debug('Set Characteristic TargetHeaterCoolerState -> ', value);
+  }
+
+  async getTargetHeaterCoolerState(): Promise<CharacteristicValue> {
+    // implement your own code to check the target heater cooler state of the AC unit
+    const heaterCoolerState = this.states.heaterCoolerState;
+
+    this.platform.log.debug('Get Characteristic TargetHeaterCoolerState ->', heaterCoolerState);
+
+    return heaterCoolerState;
   }
 }
