@@ -1,9 +1,9 @@
 /**
  * This is the name of the platform that users will use to register the plugin in the Homebridge config.json
  */
-export const PLATFORM_NAME = "HomebridgeUltimateCMDAccessory";
+export const PLATFORM_NAME = 'HomebridgeUltimateCMDAccessory';
 
 /**
  * This must match the name of your plugin as defined the package.json `name` property
  */
-export const PLUGIN_NAME = "homebridge-ultimate-cmd-accessory";
+export const PLUGIN_NAME = 'homebridge-ultimate-cmd-accessory';
